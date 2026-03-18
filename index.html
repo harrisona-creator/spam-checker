@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Outbound Guys — Spam Word Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f8;
+    --white: #ffffff;
+    --black: #0d0d0f;
+    --purple: #6c3fe0;
+    --purple-light: #8b5cf6;
+    --purple-pale: #ede9fe;
+    --purple-mid: #ddd6fe;
+    --red: #dc2626;
+    --red-pale: #fee2e2;
+    --yellow: #b45309;
+    --yellow-pale: #fef3c7;
+    --green: #15803d;
+    --green-pale: #dcfce7;
+    --border: #e4e1ee;
+    --text: #16141f;
+    --muted: #6b7280;
+    --card: #ffffff;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--black);
+    padding: 36px 24px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--purple), var(--purple-light), var(--purple), transparent);
+  }
+  /* subtle grid texture */
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 1px 1px, rgba(108,63,224,0.15) 1px, transparent 0);
+    background-size: 28px 28px;
+    pointer-events: none;
+  }
+  .header-inner { position: relative; z-index: 1; }
+  .header-badge {
+    display: inline-block;
+    background: rgba(108,63,224,0.2);
+    border: 1px solid rgba(108,63,224,0.4);
+    color: var(--purple-light);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 100px;
+    margin-bottom: 18px;
+  }
+  .header-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(26px, 5vw, 44px);
+    font-weight: 800;
+    color: var(--white);
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+  }
+  .header-title span {
+    color: var(--purple-light);
+  }
+  .header-sub {
+    margin-top: 12px;
+    font-size: 15px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 400;
+  }
+
+  /* ── CONTAINER ── */
+  .container {
+    max-width: 740px;
+    margin: 0 auto;
+    padding: 36px 20px 72px;
+  }
+
+  /* ── INPUT CARD ── */
+  .input-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .field-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: block;
+  }
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    color: var(--text);
+    background: var(--bg);
+  }
+  textarea:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px rgba(108,63,224,0.1);
+  }
+  textarea::placeholder { color: #b0aab8; font-size: 14px; }
+
+  .input-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .word-count {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .word-count strong { color: var(--text); font-weight: 600; }
+
+  .btn-row { display: flex; gap: 10px; }
+
+  .btn-check {
+    background: var(--purple);
+    color: var(--white);
+    border: none;
+    padding: 13px 28px;
+    border-radius: 10px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+    box-shadow: 0 4px 14px rgba(108,63,224,0.35);
+  }
+  .btn-check:hover {
+    background: var(--purple-light);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(108,63,224,0.4);
+  }
+  .btn-check:active { transform: translateY(0); }
+
+  .btn-clear {
+    background: none;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    padding: 13px 20px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-clear:hover { border-color: var(--muted); color: var(--text); }
+
+  /* ── RESULTS ── */
+  #results { display: none; }
+
+  /* Verdict */
+  .verdict {
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border: 1.5px solid;
+  }
+  .verdict.great { background: var(--green-pale); border-color: #86efac; }
+  .verdict.ok    { background: var(--yellow-pale); border-color: #fcd34d; }
+  .verdict.bad   { background: var(--red-pale);   border-color: #fca5a5; }
+
+  .verdict-icon { font-size: 32px; flex-shrink: 0; line-height: 1; }
+  .verdict-label {
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .verdict.great .verdict-label { color: var(--green); }
+  .verdict.ok    .verdict-label { color: var(--yellow); }
+  .verdict.bad   .verdict-label { color: var(--red); }
+  .verdict-msg { font-size: 14px; color: var(--text); line-height: 1.5; }
+
+  /* Score bar */
+  .score-wrap {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .score-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .score-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .score-num {
+    font-family: 'Outfit', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+  }
+  .score-num.green { color: var(--green); }
+  .score-num.yellow { color: #d97706; }
+  .score-num.red { color: var(--red); }
+
+  .bar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 0.8s cubic-bezier(0.16,1,0.3,1);
+  }
+  .bar-fill.green { background: linear-gradient(90deg, #4ade80, #16a34a); }
+  .bar-fill.yellow { background: linear-gradient(90deg, #fcd34d, #d97706); }
+  .bar-fill.red { background: linear-gradient(90deg, #f87171, #dc2626); }
+
+  /* Stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .stat-num {
+    font-family: 'Outfit', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    display: block;
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+  .stat-num.green { color: var(--green); }
+  .stat-num.yellow { color: #d97706; }
+  .stat-num.red { color: var(--red); }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+  /* Section cards */
+  .section-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .section-hdr {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-hdr::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--purple);
+    flex-shrink: 0;
+  }
+
+  /* Highlighted email */
+  .email-display {
+    font-size: 14px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--text);
+  }
+  .hl-high {
+    background: #fee2e2;
+    color: #991b1b;
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-weight: 600;
+    border-bottom: 2px solid #dc2626;
+  }
+  .hl-caution {
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-weight: 600;
+    border-bottom: 2px solid #d97706;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+  .legend-dot.high { background: #fee2e2; border: 1.5px solid #dc2626; }
+  .legend-dot.caution { background: #fef3c7; border: 1.5px solid #d97706; }
+
+  /* Word tags */
+  .words-group { margin-bottom: 16px; }
+  .words-group:last-child { margin-bottom: 0; }
+  .words-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .words-group-label.red { color: var(--red); }
+  .words-group-label.yellow { color: #d97706; }
+
+  .word-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    padding: 5px 12px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+  .tag.high { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .tag.caution { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .tag.none { background: none; border: none; color: var(--muted); font-style: italic; font-size: 13px; font-weight: 400; padding: 0; }
+
+  /* Tips */
+  .tip {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .tip:last-child { border-bottom: none; padding-bottom: 0; }
+  .tip:first-child { padding-top: 0; }
+  .tip-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: var(--purple-pale);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .tip-body { font-size: 14px; line-height: 1.6; padding-top: 5px; }
+  .tip-body strong { font-weight: 600; color: var(--text); }
+
+  /* CTA */
+  .cta-block {
+    background: var(--black);
+    border-radius: var(--radius);
+    padding: 32px 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .cta-block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 1px 1px, rgba(108,63,224,0.12) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+  .cta-inner { position: relative; z-index: 1; }
+  .cta-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--purple-light);
+    margin-bottom: 10px;
+  }
+  .cta-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--white);
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+  .cta-sub {
+    font-size: 14px;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+  .cta-btn {
+    display: inline-block;
+    background: var(--purple);
+    color: var(--white);
+    text-decoration: none;
+    padding: 14px 32px;
+    border-radius: 10px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    transition: background 0.2s, transform 0.1s;
+    box-shadow: 0 4px 20px rgba(108,63,224,0.5);
+  }
+  .cta-btn:hover { background: var(--purple-light); transform: translateY(-1px); }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0 16px;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px 20px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  .footer a { color: var(--purple); text-decoration: none; font-weight: 600; }
+  .footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 520px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .header-title { font-size: 24px; }
+    .verdict { flex-direction: column; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-badge">The Outbound Guys</div>
+    <h1 class="header-title">Spam Word <span>Checker</span></h1>
+    <p class="header-sub">Paste your email. Find out if it'll land in the inbox — or in spam.</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- INPUT -->
+  <div class="input-card">
+    <label class="field-label" for="emailInput">Your email copy</label>
+    <textarea id="emailInput" placeholder="Paste your cold email here…"></textarea>
+    <div class="input-footer">
+      <div class="word-count">
+        <strong id="wordCount">0</strong> words &nbsp;·&nbsp; <strong id="charCount">0</strong> chars
+      </div>
+      <div class="btn-row">
+        <button class="btn-clear" onclick="clearAll()">Clear</button>
+        <button class="btn-check" onclick="checkEmail()">Check Email →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <!-- Verdict -->
+    <div class="verdict" id="verdictBox">
+      <div class="verdict-icon" id="verdictIcon"></div>
+      <div>
+        <div class="verdict-label" id="verdictLabel"></div>
+        <div class="verdict-msg" id="verdictMsg"></div>
+      </div>
+    </div>
+
+    <!-- Score bar -->
+    <div class="score-wrap">
+      <div class="score-header">
+        <span class="score-label">Deliverability Score</span>
+        <span class="score-num" id="scoreNum"></span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="barFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-num" id="statWords">0</span>
+        <div class="stat-label">Word Count</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="statHigh">0</span>
+        <div class="stat-label">High Risk Words</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="statCaution">0</span>
+        <div class="stat-label">Caution Words</div>
+      </div>
+    </div>
+
+    <!-- Highlighted email -->
+    <div class="section-card">
+      <div class="section-hdr">Email — highlighted</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot high"></div>High risk</div>
+        <div class="legend-item"><div class="legend-dot caution"></div>Caution</div>
+      </div>
+      <div class="divider"></div>
+      <div class="email-display" id="emailDisplay"></div>
+    </div>
+
+    <!-- Words found -->
+    <div class="section-card">
+      <div class="section-hdr">Words flagged</div>
+      <div class="words-group">
+        <div class="words-group-label red">🚨 High Risk — Remove These</div>
+        <div class="word-tags" id="highTags"></div>
+      </div>
+      <div class="divider" style="margin:14px 0"></div>
+      <div class="words-group">
+        <div class="words-group-label yellow">⚠️ Caution — Use Sparingly</div>
+        <div class="word-tags" id="cautionTags"></div>
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="section-card">
+      <div class="section-hdr">What to fix</div>
+      <div id="tipsList"></div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-block">
+      <div class="cta-inner">
+        <div class="cta-eyebrow">Want the full system?</div>
+        <div class="cta-title">Join the free community</div>
+        <div class="cta-sub">Get access to our proven copy frameworks, lead building guides,<br>and everything you need to build outbound that actually works.</div>
+        <a href="https://skool.com/automated-outbound" target="_blank" class="cta-btn">Join Free → skool.com/automated-outbound</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  The Outbound Guys &nbsp;·&nbsp; <a href="https://skool.com/automated-outbound" target="_blank">skool.com/automated-outbound</a>
+</div>
+
+<script>
+// HIGH RISK — Urgency & Pressure
+const URGENCY = [
+  'act now','act immediately','action required','apply now','apply online',
+  'before it\'s too late','buy now','buy today','buy direct',
+  'call now','cancel now','cancellation required',
+  'claim now','click here','click below','click now','click this link','click to get',
+  'click to remove','contact us immediately',
+  'deal ending soon','do it now','do it today','don\'t delete','don\'t hesitate',
+  'don\'t waste time','expire','expires today','final call','for instant access',
+  'get it now','get now','get started now','great offer','hurry up',
+  'immediately','limited time','now only',
+  'offer expires','once in lifetime','once in a lifetime','order now','order today',
+  'please read','purchase now','sign up free',
+  'supplies are limited','take action','take action now','this won\'t last',
+  'time limited','today only','top urgent','urgent','what are you waiting for',
+  'while supplies last','asap','as soon as possible',
+  'don\'t miss out','last chance','respond now','reply now',
+  'only 24 hours','time sensitive','expires in'
+];
+
+// HIGH RISK — Money & Financial
+const MONEY = [
+  '$$$','£££','50% off','accept credit cards','avoid bankruptcy','bad credit',
+  'bankruptcy','billion dollars','billionaire','cash','cash bonus','cash out',
+  'casino','cents on the dollar','claim your discount','credit card',
+  'credit card offers','debt','double your','double your wealth','double your cash',
+  'double your income','double your money','earn','earn cash','earn extra income',
+  'earn from home','easy income','f r e e','for free','free access',
+  'free consultation','free gift','free hosting','free investment',
+  'free membership','free money','free preview','free quote','free trial',
+  'full refund','get out of debt','giveaway','increase revenue',
+  'instant earnings','instant income','loans','make $','money-back guarantee',
+  'money back guarantee','mortgage rates','one hundred percent free',
+  'price protection','profits','refinance','save big money','us dollars',
+  'financial freedom','make money','earn money','extra income','fast cash',
+  'extra cash','big bucks','easy money','million dollars','billion',
+  'lowest price','best price','best rates','best deal'
+];
+
+// HIGH RISK — Scam & Overpromise
+const SCAM = [
+  '100% guaranteed','100% free','100% satisfied','100% natural',
+  'amazing','amazing deal','amazing offer','be amazed','be your own boss',
+  'can\'t miss','congratulations','dear friend',
+  'exclusive deal','fantastic','fantastic deal','fantastic offer',
+  'guaranteed results','guaranteed','guarantee','incredible deal',
+  'join millions','miracle','miracle cure','multi-level','mlm',
+  'no catch','no cost','no credit check','no obligation','no strings attached',
+  'not spam','this is not spam','once in a lifetime',
+  'opt in','opt-in','potential earnings','pure profit',
+  'risk-free','risk free','satisfaction guaranteed',
+  'special invitation','special offer','triple your','unbeatable offer',
+  'unbelievable','unlimited','winner','won','prize',
+  'you have been selected','as seen on','work from home',
+  'weight loss','lose weight','lose weight fast',
+  'no experience','no investment','revolutionary',
+  'important information','important notice'
+];
+
+// CAUTION — Unnatural / Salesy phrases
+const CAUTION = [
+  'i hope this email finds you well','i am reaching out','i wanted to follow up',
+  'just checking in','at your earliest convenience','please find attached',
+  'per our conversation','looking forward','please advise','following up',
+  'touching base','touch base','reach out','circle back','loop in',
+  'bandwidth','deep dive','drill down','synergy','synergies','leverage',
+  'solution','solutions','game changer','game-changer','disruptive',
+  'innovative','cutting edge','cutting-edge','state of the art',
+  'best in class','world class','world-class','mutual benefit',
+  'mutually beneficial','win win','win-win','partnership','partner',
+  'opportunity','exclusive','limited','discount','sale','save','bonus',
+  'special promotion','free trial','simple','easy','effortless',
+  'fast','quick','instantly','scale','scaling','growth hacking',
+  'passive income','generate leads','lead generation',
+  'more clients','proven','results','hope you\'re well','hope this finds you',
+  'quick question','quick call','let\'s connect','hop on a call',
+  'pick your brain','value proposition','pain points',
+  'low-hanging fruit','thought leader','thought leadership',
+  'move the needle','at the end of the day','going forward',
+  'proactive','seamless','robust','scalable',
+  'best practice','best practices','decision maker'
+];
+
+// Combine high risk lists
+const HIGH_SPAM = [...new Set([...URGENCY, ...MONEY, ...SCAM])];
+
+const emailInput = document.getElementById('emailInput');
+
+emailInput.addEventListener('input', function() {
+  const val = this.value.trim();
+  const words = val ? val.split(/\s+/).filter(w => w.length > 0).length : 0;
+  document.getElementById('wordCount').textContent = words;
+  document.getElementById('charCount').textContent = this.value.length;
+});
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function checkEmail() {
+  const text = emailInput.value.trim();
+  if (!text) { alert('Paste your email first!'); return; }
+
+  const lower = text.toLowerCase();
+  const words = text.split(/\s+/).filter(w => w.length > 0);
+  const wordCount = words.length;
+
+  const foundHigh = HIGH_SPAM.filter(w => lower.includes(w.toLowerCase()));
+  const foundCaution = CAUTION.filter(w => lower.includes(w.toLowerCase()) && !foundHigh.includes(w));
+  const links = (text.match(/https?:\/\/|www\.|\.com|\.io|\.co\b/gi) || []).length;
+  const questions = (text.match(/\?/g) || []).length;
+
+  // Score
+  let score = 100;
+  score -= foundHigh.length * 15;
+  score -= foundCaution.length * 5;
+  if (wordCount > 150) score -= 10;
+  if (wordCount > 200) score -= 15;
+  if (links > 1) score -= 10;
+  if (questions > 2) score -= 5;
+  score = Math.max(0, Math.min(100, score));
+
+  // Verdict
+  const vBox = document.getElementById('verdictBox');
+  const vIcon = document.getElementById('verdictIcon');
+  const vLabel = document.getElementById('verdictLabel');
+  const vMsg = document.getElementById('verdictMsg');
+  const scoreEl = document.getElementById('scoreNum');
+  const barFill = document.getElementById('barFill');
+
+  let scoreClass, barClass;
+  if (score >= 75) {
+    vBox.className = 'verdict great';
+    vIcon.textContent = '✅';
+    vLabel.textContent = 'Looking good';
+    vMsg.textContent = 'Your email has a strong shot at hitting the inbox. Check the tips below for any final tweaks.';
+    scoreClass = barClass = 'green';
+  } else if (score >= 45) {
+    vBox.className = 'verdict ok';
+    vIcon.textContent = '⚠️';
+    vLabel.textContent = 'Needs work';
+    vMsg.textContent = 'This email is at risk. Fix the flagged words and clean it up before you send.';
+    scoreClass = barClass = 'yellow';
+  } else {
+    vBox.className = 'verdict bad';
+    vIcon.textContent = '🚨';
+    vLabel.textContent = 'High risk — rewrite this';
+    vMsg.textContent = 'This email is likely heading straight to spam. Work through the fixes below before sending a single email.';
+    scoreClass = barClass = 'red';
+  }
+
+  scoreEl.textContent = score + '/100';
+  scoreEl.className = 'score-num ' + scoreClass;
+  setTimeout(() => {
+    barFill.style.width = score + '%';
+    barFill.className = 'bar-fill ' + barClass;
+  }, 80);
+
+  // Stats
+  const sw = document.getElementById('statWords');
+  const sh = document.getElementById('statHigh');
+  const sc = document.getElementById('statCaution');
+
+  sw.textContent = wordCount;
+  sw.className = 'stat-num ' + (wordCount <= 100 ? 'green' : wordCount <= 150 ? 'yellow' : 'red');
+  sh.textContent = foundHigh.length;
+  sh.className = 'stat-num ' + (foundHigh.length === 0 ? 'green' : 'red');
+  sc.textContent = foundCaution.length;
+  sc.className = 'stat-num ' + (foundCaution.length === 0 ? 'green' : foundCaution.length <= 2 ? 'yellow' : 'red');
+
+  // Highlight
+  let highlighted = escHtml(text);
+  const allHigh = [...HIGH_SPAM].sort((a,b) => b.length - a.length);
+  const allCaution = [...CAUTION].sort((a,b) => b.length - a.length);
+  allHigh.forEach(word => {
+    const re = new RegExp('(' + word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+    highlighted = highlighted.replace(re, '<span class="hl-high">$1</span>');
+  });
+  allCaution.forEach(word => {
+    const re = new RegExp('(' + word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'gi');
+    highlighted = highlighted.replace(re, (m, p1, offset, str) => {
+      const before = str.substring(Math.max(0,offset-30), offset);
+      if (before.includes('hl-high')) return m;
+      return '<span class="hl-caution">'+p1+'</span>';
+    });
+  });
+  document.getElementById('emailDisplay').innerHTML = highlighted;
+
+  // Tags
+  document.getElementById('highTags').innerHTML = foundHigh.length
+    ? foundHigh.map(w => `<span class="tag high">${w}</span>`).join('')
+    : '<span class="tag none">None found — great work</span>';
+  document.getElementById('cautionTags').innerHTML = foundCaution.length
+    ? foundCaution.map(w => `<span class="tag caution">${w}</span>`).join('')
+    : '<span class="tag none">None found</span>';
+
+  // Tips
+  const tips = [];
+  if (foundHigh.length > 0) tips.push({ icon: '🚨', text: `<strong>Remove high-risk words.</strong> Words like "${foundHigh[0]}" can get your email blocked before anyone reads it. Replace them with natural, conversational language.` });
+  if (foundCaution.length > 2) tips.push({ icon: '⚠️', text: `<strong>Too many caution words (${foundCaution.length}).</strong> Keep it to 1-2 max. They signal salesy intent to spam filters and reduce deliverability.` });
+  if (wordCount > 150) tips.push({ icon: '✂️', text: `<strong>Your email is too long (${wordCount} words).</strong> Aim for under 100 words. Short emails land better and get more replies. Cut anything that isn't essential.` });
+  if (links > 1) tips.push({ icon: '🔗', text: `<strong>Too many links (${links} detected).</strong> One link per email maximum. Multiple links are a major spam trigger and kill deliverability.` });
+  if (questions > 2) tips.push({ icon: '❓', text: `<strong>Too many questions (${questions}).</strong> End with one clear ask. Multiple questions overwhelm the reader and drop reply rates significantly.` });
+  if (tips.length === 0) tips.push({ icon: '✅', text: `<strong>Strong email.</strong> Keep the copy conversational, personalise the opening line, and make sure your sending domain is properly warmed up before scaling.` });
+
+  document.getElementById('tipsList').innerHTML = tips.map(t =>
+    `<div class="tip"><div class="tip-icon">${t.icon}</div><div class="tip-body">${t.text}</div></div>`
+  ).join('');
+
+  document.getElementById('results').style.display = 'block';
+  setTimeout(() => document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function clearAll() {
+  emailInput.value = '';
+  document.getElementById('wordCount').textContent = '0';
+  document.getElementById('charCount').textContent = '0';
+  document.getElementById('results').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
